@@ -1,5 +1,5 @@
 import { useAuth, useClerk, useUser } from '@clerk/react'
-import { Crown, Eraser, FileText, Hash, House, Image, Lock, LogOut, Scissors, SquarePen, Users } from 'lucide-react'
+import { Crown, Eraser, FileText, Hash, House, Image, Lock, LogOut, Scissors, SquarePen, Target, Users } from 'lucide-react'
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/ai/remove-background', label: 'Remove Background', Icon: Eraser, premium: true },
   { to: '/ai/remove-object', label: 'Remove Object', Icon: Scissors, premium: true },
   { to: '/ai/review-resume', label: 'Review Resume', Icon: FileText, premium: true },
+  { to: '/ai/ats-score', label: 'ATS Matcher', Icon: Target, premium: true },
   { to: '/ai/community', label: 'Community', Icon: Users, premium: false },
 ]
 

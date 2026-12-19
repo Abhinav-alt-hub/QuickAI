@@ -299,3 +299,109 @@ export const resumeReview = async (req, res) => {
         removeTempFile(resume?.path);
     }
 };
+
+export const atsResumeScore = async (req, res) => {
+    const resume = req.file;
+    let parser;
+    try {
+        const userId = req.userId;
+        const { jobDescription } = req.body;
+        const plan = req.plan;
+
+        if (plan !== 'premium') {
+            return res.json({
+                success: false,
+                message: 'This feature is only available for premium subscriptions.',
+            });
+        }
+
+        if (!resume) {
+            return res.status(400).json({ success: false, message: 'Resume PDF file is required.' });
+        }
+
+        if (!jobDescription || !jobDescription.trim()) {
+            return res.status(400).json({ success: false, message: 'Job description is required.' });
+        }
+
+        if (resume.size > 5 * 1024 * 1024) {
+            return res.json({
+                success: false,
+                message: 'Resume file size exceeds allowed size (5MB).',
+            });
+        }
+
+        const dataBuffer = fs.readFileSync(resume.path);
+        parser = new PDFParse({ data: dataBuffer });
+        const pdfData = await parser.getText();
+
+        const prompt = `You are an expert ATS (Applicant Tracking System) analyzer. Compare the candidate's resume against the target job description.
+
+Respond ONLY with valid JSON (no markdown fences, no extra text) in this exact structure:
+{
+  "score": <integer 0-100>,
+  "summary": "<2 sentence overview of fit>",
+  "matchedKeywords": ["keyword1", "keyword2"],
+  "missingKeywords": ["keyword1", "keyword2"],
+  "improvements": ["actionable tip 1", "actionable tip 2", "actionable tip 3"]
+}
+
+Job Description:
+${jobDescription.trim()}
+
+Resume Content:
+${pdfData.text}`;
+
+        const response = await AI.chat.completions.create({
+            model: GEMINI_MODEL,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.3,
+            max_tokens: 900,
+        });
+
+        const raw = response.choices[0].message.content?.trim() || '';
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+
+        let analysis;
+        try {
+            analysis = JSON.parse(cleaned);
+        } catch {
+            analysis = {
+                score: 0,
+                summary: raw,
+                matchedKeywords: [],
+                missingKeywords: [],
+                improvements: [],
+            };
+        }
+
+        const markdownSummary = [
+            `## ATS Match Score: ${analysis.score}/100`,
+            '',
+            analysis.summary,
+            '',
+            `### Matched Keywords`,
+            ...(analysis.matchedKeywords || []).map((k) => `- ${k}`),
+            '',
+            `### Missing Keywords`,
+            ...(analysis.missingKeywords || []).map((k) => `- ${k}`),
+            '',
+            `### Recommended Improvements`,
+            ...(analysis.improvements || []).map((tip) => `- ${tip}`),
+        ].join('\n');
+
+        await sql`
+            INSERT INTO creations (user_id, prompt, content, type)
+            VALUES (${userId}, ${`ATS Match (${analysis.score}%): ${jobDescription.trim().slice(0, 80)}`}, ${markdownSummary}, 'ats-score')
+        `;
+
+        res.json({ success: true, analysis });
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        if (parser) {
+            await parser.destroy().catch(() => {});
+        }
+        removeTempFile(resume?.path);
+    }
+};

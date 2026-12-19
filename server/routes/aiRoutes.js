@@ -2,6 +2,7 @@ import express from 'express';
 import { auth } from '../middleware/auth.js';
 import { upload } from '../configs/multer.js';
 import {
+    atsResumeScore,
     generateArticle,
     generateBlogTitle,
     generateImage,
@@ -18,5 +19,6 @@ aiRouter.post('/generate-image', auth, generateImage);
 aiRouter.post('/remove-image-background', auth, upload.single('image'), removeImageBackground);
 aiRouter.post('/remove-image-object', auth, upload.single('image'), removeImageObject);
 aiRouter.post('/resume-review', auth, upload.single('resume'), resumeReview);
+aiRouter.post('/ats-resume-score', auth, upload.single('resume'), atsResumeScore);
 
 export default aiRouter;

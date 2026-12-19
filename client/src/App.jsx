@@ -7,6 +7,7 @@ import WriteArticle from './pages/WriteArticle'
 import BlogTitles from './pages/BlogTitles'
 import Community from './pages/Community'
 import ReviewResume from './pages/ReviewResume'
+import AtsResumeScore from './pages/AtsResumeScore'
 import RemoveObject from './pages/RemoveObject'
 import RemoveBackground from './pages/RemoveBackground'
 import GenerateImages from './pages/GenerateImage'
@@ -27,6 +28,7 @@ const App = () => {
           <Route path='remove-background' element={<PremiumRoute><RemoveBackground /></PremiumRoute>} />
           <Route path='remove-object' element={<PremiumRoute><RemoveObject /></PremiumRoute>} />
           <Route path='review-resume' element={<PremiumRoute><ReviewResume /></PremiumRoute>} />
+          <Route path='ats-score' element={<PremiumRoute><AtsResumeScore /></PremiumRoute>} />
           <Route path='community' element={<Community />} />
         </Route>
       </Routes>

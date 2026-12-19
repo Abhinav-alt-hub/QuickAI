@@ -9,6 +9,7 @@ const PREMIUM_PATHS = new Set([
   '/ai/remove-background',
   '/ai/remove-object',
   '/ai/review-resume',
+  '/ai/ats-score',
 ])
 
 const AiTools = () => {
