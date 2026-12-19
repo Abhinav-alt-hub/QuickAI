@@ -6,7 +6,9 @@ import {BrowserRouter} from 'react-router-dom'
 import { ClerkProvider } from '@clerk/react'
 import axios from 'axios'
 
-axios.defaults.baseURL = import.meta.env.VITE_BASE_URL
+// API requests use relative /api paths and are routed by the project's
+// top-level Vercel rewrite.
+axios.defaults.baseURL = ''
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
