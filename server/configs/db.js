@@ -1,5 +1,5 @@
-import {neon} from '@neondatabase/serverless'
+import { neon } from '@neondatabase/serverless';
 
-const url = process.env.DATABASE_URL;
+const sql = neon(process.env.DATABASE_URL);
 
-export default url;
+export default sql;

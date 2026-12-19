@@ -1,10 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
-import { clerkMiddleware, requireAuth } from '@clerk/express';
+import { clerkMiddleware } from '@clerk/express';
 import aiRouter from './routes/aiRoutes.js';
-import connectCloudinary from './configs/cloudinary.js';
 import userRouter from './routes/userRoutes.js';
+import connectCloudinary from './configs/cloudinary.js';
 
 const app = express();
 
@@ -16,10 +16,14 @@ app.use(clerkMiddleware());
 
 app.get('/', (req, res) => res.send('Server is Live!'));
 
-app.use(requireAuth());
-
 app.use('/api/ai', aiRouter);
 app.use('/api/user', userRouter);
+
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
+});
 
 const PORT = process.env.PORT || 3000;
 
