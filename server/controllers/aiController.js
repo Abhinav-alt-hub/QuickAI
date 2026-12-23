@@ -4,7 +4,18 @@ import { clerkClient } from '@clerk/express';
 import axios from 'axios';
 import { v2 as cloudinary } from 'cloudinary';
 import fs from 'fs';
-import { PDFParse } from 'pdf-parse';
+import { extractText, getDocumentProxy } from 'unpdf';
+
+const extractPdfText = async (filePath) => {
+    const dataBuffer = fs.readFileSync(filePath);
+    const pdf = await getDocumentProxy(new Uint8Array(dataBuffer));
+    try {
+        const { text } = await extractText(pdf, { mergePages: true });
+        return text;
+    } finally {
+        await pdf.loadingTask.destroy().catch(() => {});
+    }
+};
 
 const AI = new OpenAI({
     apiKey: process.env.GEMINI_API_KEY,
@@ -245,7 +256,6 @@ export const removeImageObject = async (req, res) => {
 
 export const resumeReview = async (req, res) => {
     const resume = req.file;
-    let parser;
     try {
         const userId = req.userId;
         const plan = req.plan;
@@ -268,11 +278,9 @@ export const resumeReview = async (req, res) => {
             });
         }
 
-        const dataBuffer = fs.readFileSync(resume.path);
-        parser = new PDFParse({ data: dataBuffer });
-        const pdfData = await parser.getText();
+        const pdfText = await extractPdfText(resume.path);
 
-        const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses, and areas for improvement. Resume Content:\n\n${pdfData.text}`;
+        const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses, and areas for improvement. Resume Content:\n\n${pdfText}`;
 
         const response = await AI.chat.completions.create({
             model: GEMINI_MODEL,
@@ -293,16 +301,12 @@ export const resumeReview = async (req, res) => {
         console.error(error.message);
         res.status(500).json({ success: false, message: error.message });
     } finally {
-        if (parser) {
-            await parser.destroy().catch(() => {});
-        }
         removeTempFile(resume?.path);
     }
 };
 
 export const atsResumeScore = async (req, res) => {
     const resume = req.file;
-    let parser;
     try {
         const userId = req.userId;
         const { jobDescription } = req.body;
@@ -330,9 +334,7 @@ export const atsResumeScore = async (req, res) => {
             });
         }
 
-        const dataBuffer = fs.readFileSync(resume.path);
-        parser = new PDFParse({ data: dataBuffer });
-        const pdfData = await parser.getText();
+        const pdfText = await extractPdfText(resume.path);
 
         const prompt = `You are an expert ATS (Applicant Tracking System) analyzer. Compare the candidate's resume against the target job description.
 
@@ -349,7 +351,7 @@ Job Description:
 ${jobDescription.trim()}
 
 Resume Content:
-${pdfData.text}`;
+${pdfText}`;
 
         const response = await AI.chat.completions.create({
             model: GEMINI_MODEL,
@@ -399,9 +401,6 @@ ${pdfData.text}`;
         console.error(error.message);
         res.status(500).json({ success: false, message: error.message });
     } finally {
-        if (parser) {
-            await parser.destroy().catch(() => {});
-        }
         removeTempFile(resume?.path);
     }
 };
